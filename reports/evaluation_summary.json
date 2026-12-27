@@ -1,0 +1,284 @@
+{
+  "model_name": "SignFlow ASLResNetMLP",
+  "architecture": "Residual MLP (LayerNorm + SiLU, baked-in standardization)",
+  "classes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z"
+  ],
+  "num_classes": 26,
+  "feature_dim": 88,
+  "onnx_file": "asl_landmark_net.onnx",
+  "onnx_size_kb": 1789.4,
+  "test_samples": 1623,
+  "accuracy": 0.9569,
+  "top3_accuracy": 0.9791,
+  "macro_f1": 0.9565,
+  "mirrored_test_accuracy": 0.9593,
+  "mirrored_test_macro_f1": 0.959,
+  "inference_latency_ms": 0.04,
+  "training_elapsed_seconds": 144.9,
+  "per_source": {
+    "marxulia": {
+      "count": 1305,
+      "accuracy": 0.9533,
+      "macro_f1": 0.9521
+    },
+    "sid220": {
+      "count": 318,
+      "accuracy": 0.9717,
+      "macro_f1": 0.9725
+    }
+  },
+  "per_class": {
+    "A": {
+      "precision": 0.9688,
+      "recall": 1.0,
+      "f1": 0.9841,
+      "support": 62
+    },
+    "B": {
+      "precision": 0.9839,
+      "recall": 0.9683,
+      "f1": 0.976,
+      "support": 63
+    },
+    "C": {
+      "precision": 0.9048,
+      "recall": 1.0,
+      "f1": 0.95,
+      "support": 57
+    },
+    "D": {
+      "precision": 0.9492,
+      "recall": 0.9333,
+      "f1": 0.9412,
+      "support": 60
+    },
+    "E": {
+      "precision": 0.9672,
+      "recall": 0.9833,
+      "f1": 0.9752,
+      "support": 60
+    },
+    "F": {
+      "precision": 0.9375,
+      "recall": 0.9836,
+      "f1": 0.96,
+      "support": 61
+    },
+    "G": {
+      "precision": 0.9231,
+      "recall": 0.9231,
+      "f1": 0.9231,
+      "support": 65
+    },
+    "H": {
+      "precision": 1.0,
+      "recall": 0.9667,
+      "f1": 0.9831,
+      "support": 60
+    },
+    "I": {
+      "precision": 0.9828,
+      "recall": 0.9828,
+      "f1": 0.9828,
+      "support": 58
+    },
+    "J": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 66
+    },
+    "K": {
+      "precision": 0.9385,
+      "recall": 0.9839,
+      "f1": 0.9606,
+      "support": 62
+    },
+    "L": {
+      "precision": 0.9688,
+      "recall": 0.9394,
+      "f1": 0.9538,
+      "support": 66
+    },
+    "M": {
+      "precision": 0.9692,
+      "recall": 0.9692,
+      "f1": 0.9692,
+      "support": 65
+    },
+    "N": {
+      "precision": 0.9839,
+      "recall": 0.9385,
+      "f1": 0.9606,
+      "support": 65
+    },
+    "O": {
+      "precision": 0.95,
+      "recall": 0.95,
+      "f1": 0.95,
+      "support": 60
+    },
+    "P": {
+      "precision": 0.9815,
+      "recall": 0.8833,
+      "f1": 0.9298,
+      "support": 60
+    },
+    "Q": {
+      "precision": 0.85,
+      "recall": 0.9444,
+      "f1": 0.8947,
+      "support": 54
+    },
+    "R": {
+      "precision": 0.9365,
+      "recall": 0.9833,
+      "f1": 0.9593,
+      "support": 60
+    },
+    "S": {
+      "precision": 0.9688,
+      "recall": 0.9688,
+      "f1": 0.9688,
+      "support": 64
+    },
+    "T": {
+      "precision": 0.9242,
+      "recall": 0.9839,
+      "f1": 0.9531,
+      "support": 62
+    },
+    "U": {
+      "precision": 1.0,
+      "recall": 0.8955,
+      "f1": 0.9449,
+      "support": 67
+    },
+    "V": {
+      "precision": 0.9394,
+      "recall": 0.9688,
+      "f1": 0.9538,
+      "support": 64
+    },
+    "W": {
+      "precision": 0.9649,
+      "recall": 0.9016,
+      "f1": 0.9322,
+      "support": 61
+    },
+    "X": {
+      "precision": 0.9661,
+      "recall": 0.8769,
+      "f1": 0.9194,
+      "support": 65
+    },
+    "Y": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 65
+    },
+    "Z": {
+      "precision": 0.9315,
+      "recall": 0.9577,
+      "f1": 0.9444,
+      "support": 71
+    }
+  },
+  "top_confusions": [
+    {
+      "true": "G",
+      "predicted": "Q",
+      "count": 4
+    },
+    {
+      "true": "D",
+      "predicted": "O",
+      "count": 3
+    },
+    {
+      "true": "P",
+      "predicted": "Z",
+      "count": 3
+    },
+    {
+      "true": "U",
+      "predicted": "R",
+      "count": 3
+    },
+    {
+      "true": "B",
+      "predicted": "F",
+      "count": 2
+    },
+    {
+      "true": "N",
+      "predicted": "T",
+      "count": 2
+    },
+    {
+      "true": "O",
+      "predicted": "C",
+      "count": 2
+    },
+    {
+      "true": "P",
+      "predicted": "G",
+      "count": 2
+    },
+    {
+      "true": "U",
+      "predicted": "V",
+      "count": 2
+    },
+    {
+      "true": "W",
+      "predicted": "C",
+      "count": 2
+    }
+  ],
+  "dataset": {
+    "sources": [
+      "sid220/asl-now-fingerspelling",
+      "Marxulia/asl_sign_languages_alphabets_v03"
+    ],
+    "retained_samples": 10818,
+    "dropped_duplicates": 0,
+    "splits": {
+      "train": 7572,
+      "val": 1623,
+      "test": 1623
+    },
+    "per_source_retained": {
+      "marxulia": 8696,
+      "sid220": 2122
+    }
+  },
+  "evaluated_at": "2026-12-27T16:29:19.646837+00:00"
+}

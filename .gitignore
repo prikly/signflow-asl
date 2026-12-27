@@ -1,0 +1,29 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data & large binaries
+data/raw/
+data/processed/
+models/hand_landmarker.task
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/public/ort/
+frontend/public/mediapipe/
+frontend/public/models/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.log
+.env
+.env.local

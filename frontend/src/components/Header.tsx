@@ -2,7 +2,8 @@ import { Activity, BookOpen, BarChart3, SlidersHorizontal, Sparkles } from "luci
 
 interface HeaderProps {
   modelReady: boolean;
-  accuracyPct: number | null;
+  wordAccuracyPct: number | null;
+  alphaAccuracyPct: number | null;
   fps: number;
   cameraActive: boolean;
   demoActive: boolean;
@@ -14,7 +15,8 @@ interface HeaderProps {
 
 export function Header({
   modelReady,
-  accuracyPct,
+  wordAccuracyPct,
+  alphaAccuracyPct,
   fps,
   cameraActive,
   demoActive,
@@ -26,7 +28,7 @@ export function Header({
   const statusLabel = cameraActive
     ? `Live · ${fps} FPS`
     : demoActive
-      ? "Interactive Demo"
+      ? "Conversational Demo"
       : modelReady
         ? "Ready"
         : "Loading AI…";
@@ -47,15 +49,22 @@ export function Header({
             <Sparkles className="h-5 w-5 text-white" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white">SignFlow</h1>
-              {accuracyPct !== null && (
-                <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 sm:inline-flex">
-                  {accuracyPct.toFixed(1)}% acc
+              {wordAccuracyPct !== null && (
+                <span className="hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-300 sm:inline-flex">
+                  75 Signs · {wordAccuracyPct.toFixed(1)}%
+                </span>
+              )}
+              {alphaAccuracyPct !== null && (
+                <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 lg:inline-flex">
+                  A–Z · {alphaAccuracyPct.toFixed(1)}%
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400">Real-Time ASL → Letter · Word · Sentence</p>
+            <p className="text-xs text-slate-400">
+              Real-Time Conversational ASL → Natural English
+            </p>
           </div>
         </div>
 
@@ -72,7 +81,7 @@ export function Header({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-700 hover:bg-slate-800"
           >
             <BookOpen className="h-3.5 w-3.5 text-indigo-400" />
-            <span className="hidden sm:inline">ASL Guide</span>
+            <span className="hidden sm:inline">Sign Guide</span>
           </button>
 
           <button

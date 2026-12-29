@@ -51,6 +51,28 @@ def test_api_sentence_polish() -> None:
         assert r.json()["polished_sentence"] == "I'm happy."
 
 
+def test_api_translate_gloss() -> None:
+    with TestClient(app) as client:
+        r = client.post(
+            "/api/translate/gloss",
+            json={"glosses": ["HELLO", "MY", "NAME", "ALEX"], "finalize": True},
+        )
+        assert r.status_code == 200
+        body = r.json()
+        assert body["translation"] == "Hello! My name is Alex."
+        assert body["is_question"] is False
+
+
+def test_api_predict_sequence_validation() -> None:
+    with TestClient(app) as client:
+        r = client.post(
+            "/api/predict/sequence",
+            json={"pose": [], "lh": [], "rh": [], "lp": [], "rp": []},
+        )
+        # Either 400 (validation) when model is loaded or 503 when not yet trained
+        assert r.status_code in (400, 503)
+
+
 def test_zero_addr_redirects_to_localhost_with_camera_policy() -> None:
     with TestClient(app) as client:
         r = client.get("/", headers={"host": "0.0.0.0:8000"}, follow_redirects=False)

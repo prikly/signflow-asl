@@ -9,9 +9,9 @@ __pycache__/
 .ruff_cache/
 
 # Data & large binaries
-data/raw/
-data/processed/
+data/
 models/hand_landmarker.task
+models/pose_landmarker_lite.task
 
 # Frontend
 frontend/node_modules/

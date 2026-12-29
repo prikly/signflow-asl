@@ -42,12 +42,21 @@ const mpDst = path.join(frontendDir, "public", "mediapipe", "wasm");
 const mpCount = copyFiltered(mpSrc, mpDst, () => true);
 console.log(`[copy-assets] Copied ${mpCount} mediapipe wasm assets -> public/mediapipe/wasm/`);
 
-// 3. Copy trained model artifacts & hand_landmarker.task
+// 3. Copy trained model artifacts & MediaPipe .task models
 const modelsSrc = path.join(rootDir, "models");
 const modelsDst = path.join(frontendDir, "public", "models");
 ensureDir(modelsDst);
+const modelFiles = [
+  "asl_landmark_net.onnx",
+  "model_metadata.json",
+  "hand_landmarker.task",
+  "asl_word_net.onnx",
+  "word_model_metadata.json",
+  "demo_word_sequences.json",
+  "pose_landmarker_lite.task",
+];
 let modelCount = 0;
-for (const file of ["asl_landmark_net.onnx", "model_metadata.json", "hand_landmarker.task"]) {
+for (const file of modelFiles) {
   const src = path.join(modelsSrc, file);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, path.join(modelsDst, file));
@@ -56,4 +65,4 @@ for (const file of ["asl_landmark_net.onnx", "model_metadata.json", "hand_landma
     console.warn(`[copy-assets] Model file not yet present: ${file}`);
   }
 }
-console.log(`[copy-assets] Copied ${modelCount} model files -> public/models/`);
+console.log(`[copy-assets] Copied ${modelCount}/${modelFiles.length} model files -> public/models/`);

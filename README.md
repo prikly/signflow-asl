@@ -1,42 +1,65 @@
-# SignFlow — Real-Time ASL to Sentence Studio
+# SignFlow — Real-Time Conversational ASL to Natural English Studio
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/prikly/signflow-asl/blob/main/notebooks/train_asl_colab.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-indigo.svg)](LICENSE)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](requirements.txt)
-[![ONNX Runtime](https://img.shields.io/badge/ONNX-1.75%20MB%20%7C%200.04ms-emerald.svg)](models/asl_landmark_net.onnx)
+[![ONNX Conversational](https://img.shields.io/badge/75%20Signs-93.4%25%20Top--1%20%7C%2098.2%25%20Top--3-cyan.svg)](models/asl_word_net.onnx)
+[![ONNX A–Z](https://img.shields.io/badge/A–Z%20Fingerspell-95.7%25%20acc-emerald.svg)](models/asl_landmark_net.onnx)
 
-A production-grade computer vision application that converts **American Sign Language (ASL)** hand signs into **Letters → Words → Sentences** in real time using your webcam. Built for speed, privacy, and ease of use: all live inference runs **100% locally in your browser** via MediaPipe Hand Landmarker + ONNX Runtime Web, backed by an optional FastAPI service and a 1-click **Google Colab GPU** training notebook.
+A full-fledged computer vision product that translates **American Sign Language (ASL)** into **natural conversational English sentences** in real time using your webcam. SignFlow combines **multi-frame dynamic conversational sign recognition (75 everyday signs)** with **seamless A–Z fingerspelling** for names and custom words, plus an **ASL-gloss-to-natural-English grammar translator** — running **100% privately in your browser** via MediaPipe (Pose + Dual Hands) and ONNX Runtime Web, backed by a FastAPI API.
 
 ---
 
 ## Highlights & Measured Performance
 
+### Conversational ASL Model (`ASLConversationNet` — 75 Signs)
 | Metric | Result |
 | --- | --- |
-| **Held-Out Test Accuracy (26 classes, A–Z)** | **95.69%** |
+| **Held-Out Test Top-1 Accuracy (75 signs)** | **93.43%** |
+| **Top-3 Accuracy** | **98.23%** |
+| **Top-5 Accuracy** | **98.99%** |
+| **Macro F1 Score** | **93.59%** |
+| **Mirrored Signer (Left/Right) Accuracy** | **91.92%** (98.23% top-3) |
+| **Sequence Inference Latency (ONNX CPU)** | **0.553 ms** |
+| **PyTorch ↔ ONNX Max Logit Diff** | `3.34e-06` (`10/10` exact agreement) |
+| **Dataset (`SorensenAI/asl-citizen-poses`)** | **2,634** cleaned clips (27–63 / sign, 0% download error) |
+| **Model Size** | **5.38 MB** (single-file ONNX, baked-in scaler) |
+
+### Fingerspelling Model (`ASLResNetMLP` — A–Z)
+| Metric | Result |
+| --- | --- |
+| **Held-Out Test Accuracy (26 letters)** | **95.69%** |
 | **Top-3 Accuracy** | **97.91%** |
 | **Macro F1 Score** | **95.65%** |
-| **Mirrored Hand (Left + Right) Accuracy** | **95.93%** |
-| **Real Webcam Data Accuracy (`sid220`)** | **97.17%** |
-| **Photo Dataset Accuracy (`Marxulia`)** | **95.33%** |
+| **Mirrored Hand Accuracy** | **95.93%** |
 | **Single-Frame Inference Latency (ONNX CPU)** | **0.041 ms** |
-| **PyTorch ↔ ONNX Max Logit Diff** | `5.25e-06` (100% agreement) |
-| **Cleaned Dataset Size** | **10,818** hand landmarks (357–473 / letter) |
-| **Model Bundle Size** | **1,789 KB** (single-file ONNX, baked-in scaler) |
+| **Model Size** | **1.79 MB** (single-file ONNX, baked-in scaler) |
 
-![SignFlow Confusion Matrix](reports/confusion_matrix.png)
+![SignFlow Conversational ASL Confusion Matrix](reports/word_confusion_matrix.png)
 
 ---
 
 ## Key Features
 
-- **Live Letter → Word → Sentence Pipeline**: Hold each ASL handshape steady to fill the stability ring and commit the letter. Lower your hand briefly for automatic word spacing.
-- **Smart ASL-Aware Language Engine**: Prefix autocomplete, typo correction weighted by visually confusable ASL handshape pairs (`M/N`, `A/S/T`, `U/V/R`, `G/H`, `D/F`), contraction expansion (`IM → I'm`, `DONT → don't`), capitalization, and automatic `?` / `.` punctuation.
-- **Zero-Camera Interactive Demo & Photo Upload**: Test all 26 letters immediately using real held-out test landmarks or upload any hand-sign image.
-- **Text-to-Speech & Transcript History**: Built-in Web Speech TTS with optional Auto-Speak, one-click copy, and `.txt` transcript export.
-- **Ambidextrous Hand Support**: Trained with online 3D Euler rotation, jitter, and horizontal mirroring — achieves **95.93%** accuracy on mirrored hands.
-- **100% Self-Hosted Assets**: WASM runtimes (`@mediapipe/tasks-vision`, `onnxruntime-web`) and ONNX weights are bundled locally with zero CDN flakiness.
-- **1-Click Google Colab GPU Retraining**: Use [`notebooks/train_asl_colab.ipynb`](notebooks/train_asl_colab.ipynb) to retrain on T4 GPU (with an optional hook for the 87k Kaggle ASL Alphabet dataset).
+- **Seamless Conversational ASL (75 Everyday Signs)**: Tracks both hands + upper-body posture (`PoseLandmarker` + dual `HandLandmarker`) across sliding temporal windows to recognize full dynamic words and phrases across 6 categories:
+  - *Greetings & Social*: `HELLO`, `BYE`, `THANK YOU`, `PLEASE`, `SORRY`, `WELCOME`, `YES`, `NO`, `FINE`, `MAYBE`, `NICE`, `MEET`
+  - *Pronouns & People*: `ME`, `YOU`, `MY`, `WE`, `FRIEND`, `FAMILY`, `MOTHER`, `FATHER`, `DOCTOR`, `TEACHER`
+  - *Questions*: `WHAT`, `WHERE`, `WHO`, `WHEN`, `WHY`, `HOW`
+  - *Actions & Verbs*: `HELP`, `WANT`, `NEED`, `LIKE`, `LOVE`, `GO`, `COME`, `EAT`, `DRINK`, `SLEEP`, `WORK`, `WAIT`, `STOP`, `FINISH`, `KNOW`, `UNDERSTAND`, `SEE`, `GIVE`
+  - *Places & Things*: `NAME`, `WATER`, `COFFEE`, `HOME`, `SCHOOL`, `HOSPITAL`, `BATHROOM`, `TIME`, `BOOK`, `PHONE`, `DEAF`, `SIGN`
+  - *Feelings, States & Time*: `GOOD`, `BAD`, `HAPPY`, `SAD`, `TIRED`, `SICK`, `HUNGRY`, `NOT`, `MORE`, `AGAIN`, `MORNING`, `NIGHT`, `TODAY`, `TOMORROW`, `YESTERDAY`, `NOW`, `LATER`
+- **ASL Gloss → Natural English Translator**: Converts ASL topic-comment gloss streams into fluent English sentences with copula insertion, pronoun case, negation, tense markers, articles, prepositions, and punctuation:
+  - `HELLO HOW YOU` → *"Hello! How are you?"*
+  - `HELLO MY NAME ALEX` (blended with A–Z fingerspelling!) → *"Hello! My name is Alex."*
+  - `ME HUNGRY WANT EAT` → *"I am hungry and want to eat."*
+  - `YESTERDAY ME GO SCHOOL` → *"Yesterday, I went to school."*
+  - `WHERE BATHROOM` → *"Where is the bathroom?"*
+  - `PLEASE HELP ME THANK YOU` → *"Please help me. Thank you!"*
+- **Effortless Mode Blending (`Tab` or `+ Spell Name`)**: Drop into A–Z fingerspelling anytime for names or custom words and auto-return to Conversation mode seamlessly.
+- **Interactive Zero-Camera Conversational Demo**: Click **Try Demo (No Camera)** to watch real held-out ASL Citizen test sequences run live through the ONNX model and translate into English sentences.
+- **Searchable 75-Sign Guide & Simulator**: Browse signs by category and click any sign or letter to play a real test sample.
+- **Speech TTS, Conversation History & `.txt` Export**: Auto-Speak toggle, replay, copy, and full transcript export.
+- **100% Private & Self-Hosted**: All ONNX graphs, MediaPipe `.task` models, and WASM runtimes run locally in your browser.
 
 ---
 
@@ -44,51 +67,47 @@ A production-grade computer vision application that converts **American Sign Lan
 
 ```mermaid
 flowchart LR
-    A[Webcam / Photo] --> B[MediaPipe Hand Landmarker<br/>21 3D landmarks]
-    B --> C[88-Dim Feature Extractor<br/>63 norm coords + 15 joint cosines + 10 distances]
-    C --> D[ASLResNetMLP ONNX<br/>Baked-in z-score + 3 ResBlocks]
-    D --> E[EMA Smoothing + Motion Boost<br/>Dynamic J & Z]
-    E --> F[Dwell-Hold & Auto-Space<br/>State Machine]
-    F --> G[ASL-Aware Sentence Engine<br/>Spell-fix + Grammar + Punctuation]
-    G --> H[UI Output & Speech TTS<br/>Letter → Word → Sentence]
+    A["Webcam (2 Hands + Upper Body)"] --> B["MediaPipe HandLandmarker (x2)<br/>+ PoseLandmarker Lite"]
+    B --> C["298-Dim Aspect-Invariant<br/>Sequence Extractor (T=32)"]
+    C --> D["ASLConversationNet ONNX<br/>Conv1D + 2-Layer Transformer"]
+    D --> E["Sliding-Window Commit Gate<br/>+ Clickable Top-3 Chips"]
+    F["Fingerspell Mode (A–Z)<br/>ASLResNetMLP ONNX"] --> E
+    E --> G["Editable ASL Gloss Stream"]
+    G --> H["ASL Gloss → Natural English<br/>Grammar & Tense Translator"]
+    H --> I["Live English Sentence + TTS"]
 ```
 
 ---
 
 ## Quick Start
 
-### 1. Clone & run (one command)
-`./scripts/start.sh` automatically sets up Python `.venv`, installs any missing runtime/npm dependencies (skipping anything already satisfied), downloads MediaPipe's `hand_landmarker.task` if absent, builds the UI only when changed, and starts the server:
+### One-command clone & run
+`./scripts/start.sh` automatically creates `.venv`, installs missing Python/npm dependencies (skipping anything already satisfied), downloads `hand_landmarker.task` and `pose_landmarker_lite.task` once, builds the frontend only when changed, and starts the server at **http://localhost:8000**:
+
 ```bash
 git clone https://github.com/prikly/signflow-asl.git
 cd signflow-asl
 ./scripts/start.sh
 ```
+
 Then open **http://localhost:8000** in your browser and click **Start Camera** (or **Try Demo (No Camera)**).
 
 Optional flags:
-- `./scripts/start.sh --setup-only` — prepare dependencies & build without starting the server.
+- `./scripts/start.sh --setup-only` — install/verify dependencies & build without starting the server.
 - `./scripts/start.sh --full` — also install training & testing dependencies from `requirements.txt`.
 
-### 2. Development mode (hot reload)
-```bash
-# Terminal 1 — FastAPI backend
-.venv/bin/python -m uvicorn backend.main:app --reload --port 8000
-
-# Terminal 2 — React + Vite frontend
-cd frontend && npm run dev
-```
-
-### 3. Train / Retrain
-- **Google Colab GPU (recommended for large datasets):** Open [`notebooks/train_asl_colab.ipynb`](notebooks/train_asl_colab.ipynb) in Colab, select **T4 GPU**, and run all cells.
-- **Local (Apple Silicon MPS / CUDA / CPU):**
+### Train / Retrain
+- **Google Colab GPU:** Open [`notebooks/train_asl_colab.ipynb`](notebooks/train_asl_colab.ipynb) and select **T4 GPU**.
+- **Local (MPS / CUDA / CPU):**
   ```bash
-  make pipeline   # downloads datasets, extracts landmarks, cleans, trains, evaluates & verifies ONNX
+  .venv/bin/python -m ml.download_word_data
+  .venv/bin/python -m ml.train_word
+  .venv/bin/python -m ml.verify_word_onnx
   ```
 
-### 4. Run Tests
+### Run Tests
 ```bash
-make test
+.venv/bin/pytest -v
 ```
 
 ---
@@ -96,40 +115,42 @@ make test
 ## Repository Structure
 
 ```
-├── .github/workflows/ci.yml     # Automated pytest + frontend build CI
-├── backend/                     # FastAPI API & ASL-aware sentence engine
+├── .github/workflows/ci.yml       # Automated pytest + frontend build CI
+├── backend/                       # FastAPI API, translator & sentence engine
 │   ├── main.py
 │   ├── inference.py
+│   ├── translator.py
 │   └── sentence_engine.py
-├── frontend/                    # React + TypeScript + Tailwind live-camera studio
-│   ├── scripts/copy-assets.mjs  # Copies WASM + ONNX assets for self-hosting
+├── frontend/                      # React + TypeScript + Tailwind live studio
+│   ├── scripts/copy-assets.mjs    # Copies WASM + ONNX + .task assets locally
 │   └── src/
-│       ├── components/          # Header, CameraStage, TranscriptPanel, Modals
-│       ├── ml/                  # features.ts, onnxPredictor.ts, handTracker.ts
-│       └── nlp/                 # dictionary.ts, sentenceBuilder.ts
-├── ml/                          # End-to-end dataset, training & evaluation pipeline
-│   ├── download_data.py
-│   ├── extract_and_clean.py
-│   ├── features.py
-│   ├── model.py
-│   ├── train.py
-│   ├── evaluate.py
-│   └── verify_onnx.py
-├── models/                      # Trained PyTorch checkpoint, ONNX graph & metadata
+│       ├── components/            # Header, CameraStage, TranscriptPanel, Modals
+│       ├── ml/                    # wordFeatures.ts, wordOnnxPredictor.ts, handTracker.ts
+│       └── nlp/                   # glossTranslator.ts, dictionary.ts, sentenceBuilder.ts
+├── ml/                            # Dual-model dataset, training & verification pipelines
+│   ├── word_config.py             # 75-sign vocabulary & upper-body pose schema
+│   ├── download_word_data.py      # Concurrent .pose v0.20 downloader/parser
+│   ├── word_features.py           # 298-dim aspect-invariant sequence features
+│   ├── word_model.py              # ASLConversationNet (Conv1D + Transformer)
+│   ├── train_word.py              # Augmented MPS/CUDA training + ONNX export
+│   ├── verify_word_onnx.py        # PyTorch <-> ONNX parity & latency benchmark
+│   └── ...                        # A–Z fingerspelling pipeline
+├── models/                        # Single-file ONNX models, metadata & demo clips
 ├── notebooks/
-│   └── train_asl_colab.ipynb    # Self-contained Google Colab GPU training notebook
-├── reports/                     # Confusion matrix plot & evaluation JSON
-├── scripts/start.sh             # One-command production launcher
-└── tests/                       # Feature, ONNX parity, NLP, and API test suite
+│   └── train_asl_colab.ipynb      # 1-click Colab GPU training (A–Z + 75-sign)
+├── reports/                       # Confusion matrices & evaluation summaries
+├── scripts/start.sh               # Idempotent one-command setup & launcher
+└── tests/                         # Feature, ONNX parity, translator & API tests
 ```
 
 ---
 
 ## Datasets & Attribution
 
-- **[`sid220/asl-now-fingerspelling`](https://huggingface.co/datasets/sid220/asl-now-fingerspelling)** — Real multi-participant MediaPipe webcam landmarks (MIT License).
-- **[`Marxulia/asl_sign_languages_alphabets_v03`](https://huggingface.co/datasets/Marxulia/asl_sign_languages_alphabets_v03)** — 10,873 labeled ASL alphabet images across A–Z.
-- **[Google MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)** — Official 21-point hand tracking model.
+- **[`SorensenAI/asl-citizen-poses`](https://huggingface.co/datasets/SorensenAI/asl-citizen-poses)** — MediaPipe Holistic `.pose` sequences from ASL Citizen (Microsoft Research).
+- **[`sid220/asl-now-fingerspelling`](https://huggingface.co/datasets/sid220/asl-now-fingerspelling)** — Multi-participant MediaPipe webcam landmarks (MIT License).
+- **[`Marxulia/asl_sign_languages_alphabets_v03`](https://huggingface.co/datasets/Marxulia/asl_sign_languages_alphabets_v03)** — Labeled A–Z ASL alphabet images.
+- **[Google MediaPipe Hand & Pose Landmarkers](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)** — Official real-time tracking models.
 
 ## License
 

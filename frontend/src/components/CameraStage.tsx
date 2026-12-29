@@ -1,8 +1,21 @@
 import { type RefObject } from "react";
-import { Camera, CameraOff, Hand, Play, Upload, Loader2, FlipHorizontal2 } from "lucide-react";
+import {
+  Camera,
+  CameraOff,
+  FlipHorizontal2,
+  Hand,
+  Keyboard,
+  Loader2,
+  MessageSquareText,
+  Play,
+  Upload,
+} from "lucide-react";
 import type { PredictionResult } from "../ml/onnxPredictor";
+import type { WordPredictionResult } from "../ml/wordOnnxPredictor";
 
 interface CameraStageProps {
+  mode: "conversation" | "fingerspell";
+  onChangeMode: (mode: "conversation" | "fingerspell") => void;
   videoRef: RefObject<HTMLVideoElement>;
   canvasRef: RefObject<HTMLCanvasElement>;
   fileInputRef: RefObject<HTMLInputElement>;
@@ -12,12 +25,16 @@ interface CameraStageProps {
   loadError: string | null;
   cameraError: string | null;
   handDetected: boolean;
+  handsCount: number;
+  hasPose: boolean;
   mirrorCamera: boolean;
   prediction: PredictionResult | null;
+  wordPrediction: WordPredictionResult | null;
   holdProgress: number;
   autoSpaceProgress: number;
   confidenceThreshold: number;
   justCommitted: boolean;
+  lastCommittedLabel: string | null;
   demoLabel: string | null;
   onStartCamera: () => void;
   onStopCamera: () => void;
@@ -25,9 +42,12 @@ interface CameraStageProps {
   onStopDemo: () => void;
   onToggleMirror: () => void;
   onUploadPhoto: (file: File) => void;
+  onPickCandidateSign: (sign: string) => void;
 }
 
 export function CameraStage({
+  mode,
+  onChangeMode,
   videoRef,
   canvasRef,
   fileInputRef,
@@ -37,12 +57,16 @@ export function CameraStage({
   loadError,
   cameraError,
   handDetected,
+  handsCount,
+  hasPose,
   mirrorCamera,
   prediction,
+  wordPrediction,
   holdProgress,
   autoSpaceProgress,
   confidenceThreshold,
   justCommitted,
+  lastCommittedLabel,
   demoLabel,
   onStartCamera,
   onStopCamera,
@@ -50,16 +74,53 @@ export function CameraStage({
   onStopDemo,
   onToggleMirror,
   onUploadPhoto,
+  onPickCandidateSign,
 }: CameraStageProps) {
   const ringRadius = 26;
   const ringCirc = 2 * Math.PI * ringRadius;
   const ringOffset = ringCirc * (1 - Math.min(1, Math.max(0, holdProgress)));
-  const isConfident = prediction !== null && prediction.confidence >= confidenceThreshold;
+  const isLetterConfident = prediction !== null && prediction.confidence >= confidenceThreshold;
+  const isWordConfident =
+    wordPrediction !== null && wordPrediction.confidence >= confidenceThreshold;
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Mode Switcher Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900/90 p-1">
+          <button
+            type="button"
+            onClick={() => onChangeMode("conversation")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              mode === "conversation"
+                ? "bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow-md shadow-indigo-500/25"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <MessageSquareText className="h-3.5 w-3.5" />
+            Conversation (75 Signs)
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeMode("fingerspell")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              mode === "fingerspell"
+                ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-md shadow-indigo-500/25"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Keyboard className="h-3.5 w-3.5" />
+            Fingerspell (A–Z)
+          </button>
+        </div>
+
+        <span className="hidden text-[11px] text-slate-500 sm:inline">
+          Press <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300">Tab</kbd> to switch modes seamlessly
+        </span>
+      </div>
+
+      {/* Main Stage */}
       <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-black/50">
-        {/* Live video feed */}
         <video
           ref={videoRef}
           playsInline
@@ -69,7 +130,6 @@ export function CameraStage({
           } ${mirrorCamera ? "-scale-x-100" : ""}`}
         />
 
-        {/* Hand skeleton overlay canvas */}
         <canvas
           ref={canvasRef}
           className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-200 ${
@@ -77,37 +137,41 @@ export function CameraStage({
           }`}
         />
 
-        {/* Subtle gradient framing for HUD readability */}
         {(cameraActive || demoActive) && (
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/40" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/45" />
         )}
 
-        {/* Active Live HUD: Top Left Status */}
+        {/* Top Left Status Pill */}
         {(cameraActive || demoActive) && (
-          <div className="absolute top-3 left-3 flex items-center gap-2">
+          <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium backdrop-blur-md ${
                 handDetected
-                  ? "border-emerald-500/40 bg-emerald-950/70 text-emerald-200"
+                  ? "border-emerald-500/40 bg-emerald-950/75 text-emerald-200"
                   : "border-slate-600/50 bg-slate-900/75 text-slate-300"
               }`}
             >
               <Hand className="h-3.5 w-3.5" />
               {demoActive
-                ? demoLabel || "Demo Running"
-                : handDetected
-                  ? "Hand Detected"
-                  : "Show hand in frame"}
+                ? demoLabel || "Conversational Demo"
+                : mode === "conversation"
+                  ? handDetected
+                    ? `${handsCount} Hand${handsCount === 1 ? "" : "s"}${hasPose ? " + Pose" : ""} · Signing`
+                    : "Raise hands to sign"
+                  : handDetected
+                    ? "Hand Detected"
+                    : "Show hand in frame"}
             </span>
-            {!handDetected && autoSpaceProgress > 0.02 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-950/70 px-2.5 py-1 text-xs font-medium text-cyan-200 backdrop-blur-md">
-                Word pause {Math.round(autoSpaceProgress * 100)}%
+            {!handDetected && autoSpaceProgress > 0.04 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-950/75 px-2.5 py-1 text-xs font-medium text-cyan-200 backdrop-blur-md">
+                {mode === "conversation" ? "Pause" : "Word space"}{" "}
+                {Math.round(autoSpaceProgress * 100)}%
               </span>
             )}
           </div>
         )}
 
-        {/* Active Live HUD: Top Right Quick Controls */}
+        {/* Top Right Quick Controls */}
         {(cameraActive || demoActive) && (
           <div className="absolute top-3 right-3 flex items-center gap-2">
             {cameraActive && (
@@ -131,11 +195,60 @@ export function CameraStage({
           </div>
         )}
 
-        {/* Active Live HUD: Bottom Letter Ring + Top-3 */}
-        {(cameraActive || demoActive) && prediction && handDetected && (
+        {/* Bottom HUD — Conversation Mode */}
+        {(cameraActive || demoActive) && mode === "conversation" && wordPrediction && (
+          <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-end justify-between gap-3">
+            <div
+              className={`flex items-center gap-3 rounded-2xl border border-slate-700/70 bg-slate-950/85 px-4 py-2.5 backdrop-blur-xl transition ${
+                justCommitted ? "commit-flash border-cyan-400/70" : ""
+              }`}
+            >
+              <div className="flex flex-col">
+                <span className="text-[10px] font-semibold tracking-wider text-cyan-400 uppercase">
+                  {justCommitted
+                    ? `Added "${lastCommittedLabel ?? wordPrediction.sign}"`
+                    : isWordConfident
+                      ? "Detected Sign"
+                      : "Signing…"}
+                </span>
+                <span className="text-xl font-extrabold tracking-tight text-white">
+                  {wordPrediction.sign}
+                </span>
+                <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-400">
+                  <span className="font-mono-tech font-semibold text-slate-200">
+                    {(wordPrediction.confidence * 100).toFixed(0)}%
+                  </span>
+                  <span className="font-mono-tech text-[10px] text-slate-500">
+                    {wordPrediction.latencyMs.toFixed(1)} ms
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="hidden items-center gap-1.5 rounded-xl border border-slate-700/70 bg-slate-950/85 p-2 backdrop-blur-xl sm:flex">
+              {wordPrediction.top3.map((item, idx) => (
+                <button
+                  key={item.sign}
+                  type="button"
+                  onClick={() => onPickCandidateSign(item.sign)}
+                  title="Click to insert this sign"
+                  className={`flex flex-col items-center rounded-lg px-2.5 py-1 transition hover:bg-indigo-500/30 ${
+                    idx === 0 ? "bg-cyan-500/20 text-cyan-200" : "bg-slate-900/80 text-slate-400"
+                  }`}
+                >
+                  <span className="text-xs font-bold whitespace-nowrap">{item.sign}</span>
+                  <span className="text-[10px]">{Math.round(item.confidence * 100)}%</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Bottom HUD — Fingerspell Mode */}
+        {(cameraActive || demoActive) && mode === "fingerspell" && prediction && handDetected && (
           <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-3">
             <div
-              className={`flex items-center gap-3 rounded-2xl border border-slate-700/70 bg-slate-950/80 px-3.5 py-2.5 backdrop-blur-xl transition ${
+              className={`flex items-center gap-3 rounded-2xl border border-slate-700/70 bg-slate-950/85 px-3.5 py-2.5 backdrop-blur-xl transition ${
                 justCommitted ? "commit-flash border-cyan-400/70" : ""
               }`}
             >
@@ -154,7 +267,7 @@ export function CameraStage({
                     cy="32"
                     r={ringRadius}
                     fill="none"
-                    stroke={justCommitted ? "#22d3ee" : isConfident ? "#818cf8" : "#64748b"}
+                    stroke={justCommitted ? "#22d3ee" : isLetterConfident ? "#818cf8" : "#64748b"}
                     strokeWidth="5"
                     strokeLinecap="round"
                     strokeDasharray={ringCirc}
@@ -168,7 +281,11 @@ export function CameraStage({
               </div>
               <div>
                 <div className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
-                  {justCommitted ? "Letter added!" : isConfident ? "Hold steady" : "Low confidence"}
+                  {justCommitted
+                    ? "Letter added!"
+                    : isLetterConfident
+                      ? "Hold steady"
+                      : "Low confidence"}
                 </div>
                 <div className="text-lg font-bold text-white">
                   {(prediction.confidence * 100).toFixed(1)}%
@@ -179,7 +296,7 @@ export function CameraStage({
               </div>
             </div>
 
-            <div className="hidden items-center gap-1.5 rounded-xl border border-slate-700/70 bg-slate-950/80 p-2 backdrop-blur-xl sm:flex">
+            <div className="hidden items-center gap-1.5 rounded-xl border border-slate-700/70 bg-slate-950/85 p-2 backdrop-blur-xl sm:flex">
               {prediction.top3.map((item, idx) => (
                 <div
                   key={item.letter}
@@ -197,20 +314,20 @@ export function CameraStage({
 
         {/* Empty / Start State */}
         {!cameraActive && !demoActive && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_65%)] p-6 text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 shadow-lg shadow-indigo-500/10">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.14),transparent_65%)] p-6 text-center">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 shadow-lg shadow-cyan-500/10">
               {loadingModels ? (
                 <Loader2 className="h-8 w-8 animate-spin" />
               ) : (
-                <Hand className="h-8 w-8" />
+                <MessageSquareText className="h-8 w-8" />
               )}
             </div>
             <h2 className="text-xl font-bold text-white sm:text-2xl">
-              {loadingModels ? "Preparing AI Hand Tracker…" : "Show a Sign, See the Sentence"}
+              {loadingModels ? "Loading Conversational ASL AI…" : "Sign Naturally, Read Real English"}
             </h2>
             <p className="mt-2 max-w-md text-sm text-slate-400">
-              Everything runs privately in your browser using MediaPipe hand tracking and our trained
-              ONNX neural network. Hold each ASL letter steady to type words and sentences.
+              Full multi-frame conversational ASL recognition for 75 everyday signs plus seamless
+              A–Z fingerspelling for names — 100% private in your browser using MediaPipe & ONNX.
             </p>
 
             {(loadError || cameraError) && (
@@ -232,7 +349,7 @@ export function CameraStage({
                 type="button"
                 disabled={loadingModels}
                 onClick={onStartCamera}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:from-indigo-400 hover:to-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Camera className="h-4 w-4" />
                 Start Camera
@@ -274,11 +391,11 @@ export function CameraStage({
         />
       </div>
 
-      {/* Quick shortcut hint strip */}
+      {/* Shortcut Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-500">
         <div className="flex flex-wrap items-center gap-3">
           <span>
-            <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300">Space</kbd> Add word
+            <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300">Tab</kbd> Switch mode
           </span>
           <span>
             <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300">Backspace</kbd> Undo
@@ -290,7 +407,11 @@ export function CameraStage({
             <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300">Esc</kbd> Clear
           </span>
         </div>
-        <span>Lower hand briefly for automatic word space</span>
+        <span>
+          {mode === "conversation"
+            ? "Sign naturally — grammar & punctuation are translated live"
+            : "Lower hand briefly to insert spelled word into your sentence"}
+        </span>
       </div>
     </div>
   );

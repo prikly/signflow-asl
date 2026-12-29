@@ -1,4 +1,4 @@
-"""SignFlow FastAPI application — serves API endpoints and built frontend bundle."""
+"""SignFlow FastAPI application — serves dual-model ASL API and built frontend bundle."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from backend.inference import ASLInferenceService
 from backend.sentence_engine import polish_sentence
+from backend.translator import translate_gloss_to_english
 
 inference_service = ASLInferenceService()
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -26,9 +27,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="SignFlow ASL-to-Sentence API",
-    version="1.0.0",
-    description="Real-time American Sign Language fingerspelling to English sentence API.",
+    title="SignFlow Conversational ASL API",
+    version="2.0.0",
+    description="Real-time conversational American Sign Language to natural English API.",
     lifespan=lifespan,
 )
 
@@ -66,9 +67,22 @@ class LandmarksRequest(BaseModel):
     landmarks: list[list[float]] = Field(..., description="21 hand landmarks as [x, y, z]")
 
 
+class WordSequenceRequest(BaseModel):
+    pose: list[list[list[float]]] = Field(..., description="Shape (T, 11, 2) aspect-corrected pose")
+    lh: list[list[list[float]]] = Field(..., description="Shape (T, 21, 2) left hand")
+    rh: list[list[list[float]]] = Field(..., description="Shape (T, 21, 2) right hand")
+    lp: list[float] = Field(..., description="Shape (T,) left hand presence flags")
+    rp: list[float] = Field(..., description="Shape (T,) right hand presence flags")
+
+
 class PolishRequest(BaseModel):
     words: list[str] = Field(default_factory=list)
     current_word: str = ""
+    finalize: bool = False
+
+
+class GlossTranslateRequest(BaseModel):
+    glosses: list[str] = Field(default_factory=list)
     finalize: bool = False
 
 
@@ -77,21 +91,36 @@ def health() -> dict:
     return {
         "status": "ok",
         "model_loaded": inference_service.is_ready,
-        "version": "1.0.0",
+        "word_model_loaded": inference_service.is_word_ready,
+        "version": "2.0.0",
     }
 
 
 @app.get("/api/model/info")
 def model_info() -> dict:
-    if not inference_service.metadata:
+    if not inference_service.metadata and not inference_service.word_metadata:
         raise HTTPException(status_code=404, detail="Model metadata not found.")
-    return inference_service.metadata
+    # Preserve top-level alphabet keys for backward compatibility
+    info = dict(inference_service.metadata) if inference_service.metadata else {}
+    info["alphabet"] = inference_service.metadata
+    info["conversational"] = inference_service.word_metadata
+    return info
 
 
 @app.post("/api/predict/landmarks")
 def predict_landmarks(req: LandmarksRequest) -> dict:
     try:
         return inference_service.predict_landmarks(req.landmarks)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/predict/sequence")
+def predict_sequence(req: WordSequenceRequest) -> dict:
+    try:
+        return inference_service.predict_word_sequence(req.pose, req.lh, req.rh, req.lp, req.rp)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -114,6 +143,11 @@ async def predict_image(file: UploadFile = File(...)) -> dict:
 @app.post("/api/sentence/polish")
 def sentence_polish(req: PolishRequest) -> dict:
     return polish_sentence(req.words, req.current_word, finalize=req.finalize)
+
+
+@app.post("/api/translate/gloss")
+def translate_gloss(req: GlossTranslateRequest) -> dict:
+    return translate_gloss_to_english(req.glosses, finalize=req.finalize)
 
 
 # Serve production frontend build when available

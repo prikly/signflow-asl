@@ -1,86 +1,214 @@
-import { X, Play } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Play, Search, X } from "lucide-react";
 
-const ASL_TIPS: ReadonlyArray<{ letter: string; tip: string }> = [
-  { letter: "A", tip: "Closed fist, thumb rests straight on side" },
-  { letter: "B", tip: "Four fingers straight up, thumb tucked across palm" },
-  { letter: "C", tip: "Curved hand forming an open C shape" },
-  { letter: "D", tip: "Index up straight; thumb touches curled fingers" },
-  { letter: "E", tip: "Fingers curled tight, thumb tucked below tips" },
-  { letter: "F", tip: "Thumb & index form circle; 3 fingers straight up" },
-  { letter: "G", tip: "Index & thumb point horizontally sideways" },
-  { letter: "H", tip: "Index & middle extended together sideways" },
-  { letter: "I", tip: "Closed fist with pinky straight up" },
-  { letter: "J", tip: "Pinky up, trace a J curve downward" },
-  { letter: "K", tip: "Index & middle up in V; thumb wedged between" },
-  { letter: "L", tip: "Index up and thumb out forming an L" },
-  { letter: "M", tip: "Thumb tucked under 3 folded fingers" },
-  { letter: "N", tip: "Thumb tucked under 2 folded fingers" },
-  { letter: "O", tip: "All fingertips touch thumb to form an O" },
-  { letter: "P", tip: "K handshape tilted pointing downward" },
-  { letter: "Q", tip: "G handshape tilted pointing downward" },
-  { letter: "R", tip: "Index and middle fingers crossed upright" },
-  { letter: "S", tip: "Closed fist with thumb crossed over front" },
-  { letter: "T", tip: "Closed fist, thumb tucked under index finger" },
-  { letter: "U", tip: "Index & middle pressed together straight up" },
-  { letter: "V", tip: "Index & middle spread in a peace V" },
-  { letter: "W", tip: "Index, middle, and ring raised in a W" },
-  { letter: "X", tip: "Index bent like a hook; others curled" },
-  { letter: "Y", tip: "Thumb and pinky extended out (shaka)" },
-  { letter: "Z", tip: "Index finger traces a Z in the air" },
-];
+const ASL_HINTS: Record<string, string> = {
+  A: "Closed fist, thumb rests beside index knuckle",
+  B: "4 fingers straight up together, thumb tucked across palm",
+  C: "Curved hand forming the shape of letter C",
+  D: "Index straight up, thumb & other fingers touch in O",
+  E: "All fingertips curled down onto thumb edge",
+  F: "Index & thumb form circle, 3 fingers straight up",
+  G: "Index & thumb pointing sideways horizontally",
+  H: "Index & middle pointing sideways together",
+  I: "Pinky straight up, other fingers curled in fist",
+  J: "Make I handshape and trace a J hook downward",
+  K: "Index & middle in V, thumb tucked between them",
+  L: "Thumb & index form right-angle L shape",
+  M: "Thumb tucked under 3 folded fingers (index, middle, ring)",
+  N: "Thumb tucked under 2 folded fingers (index, middle)",
+  O: "All fingertips curved to meet thumb tip in circle",
+  P: "K handshape tilted pointing downward",
+  Q: "G handshape tilted pointing downward",
+  R: "Index & middle fingers crossed tightly",
+  S: "Closed fist, thumb wrapped across front of fingers",
+  T: "Fist with thumb tucked beneath index finger",
+  U: "Index & middle straight up, pressed together",
+  V: "Index & middle straight up, spread in V",
+  W: "Index, middle & ring straight up, spread apart",
+  X: "Index finger bent into a hook shape",
+  Y: "Thumb & pinky extended out (hang loose)",
+  Z: "Index finger draws a Z zig-zag in the air",
+};
 
 interface ASLReferenceModalProps {
   open: boolean;
+  categories: Record<string, string[]>;
   onClose: () => void;
+  onSimulateSign: (sign: string) => void;
   onSimulateLetter: (letter: string) => void;
 }
 
-export function ASLReferenceModal({ open, onClose, onSimulateLetter }: ASLReferenceModalProps) {
+export function ASLReferenceModal({
+  open,
+  categories,
+  onClose,
+  onSimulateSign,
+  onSimulateLetter,
+}: ASLReferenceModalProps) {
+  const [tab, setTab] = useState<"signs" | "letters">("signs");
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string>("All");
+
+  const categoryNames = useMemo(() => ["All", ...Object.keys(categories)], [categories]);
+
+  const filteredSigns = useMemo(() => {
+    const q = query.trim().toUpperCase();
+    const out: Array<{ sign: string; category: string }> = [];
+    for (const [cat, signs] of Object.entries(categories)) {
+      if (activeCategory !== "All" && cat !== activeCategory) continue;
+      for (const s of signs) {
+        if (!q || s.includes(q) || cat.toUpperCase().includes(q)) {
+          out.push({ sign: s, category: cat });
+        }
+      }
+    }
+    return out;
+  }, [categories, activeCategory, query]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold text-white">ASL Alphabet Guide (A–Z)</h2>
+            <h2 className="text-lg font-bold text-white">ASL Sign Vocabulary & Guide</h2>
             <p className="text-xs text-slate-400">
-              Click any letter to test the model live using a real held-out hand landmark sample.
+              Click any sign or letter to play a real held-out test sample and see live translation.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-xl border border-slate-700 bg-slate-950 p-1">
+              <button
+                type="button"
+                onClick={() => setTab("signs")}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                  tab === "signs" ? "bg-indigo-500 text-white" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                Conversational ({Object.values(categories).flat().length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("letters")}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                  tab === "letters" ? "bg-indigo-500 text-white" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                A–Z Fingerspell
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 overflow-y-auto p-5 sm:grid-cols-3 md:grid-cols-4">
-          {ASL_TIPS.map(({ letter, tip }) => (
-            <button
-              key={letter}
-              type="button"
-              onClick={() => {
-                onSimulateLetter(letter);
-                onClose();
-              }}
-              className="group flex flex-col items-start rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-left transition hover:border-indigo-500/60 hover:bg-indigo-950/30"
-            >
-              <div className="flex w-full items-center justify-between">
-                <span className="text-2xl font-extrabold text-white group-hover:text-indigo-300">
-                  {letter}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 group-hover:bg-indigo-500/20 group-hover:text-indigo-200">
-                  <Play className="h-2.5 w-2.5" />
-                  Test
-                </span>
+        {tab === "signs" ? (
+          <>
+            <div className="border-b border-slate-800 bg-slate-950/50 px-5 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[200px] flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search signs (e.g. hello, hungry, bathroom)…"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 py-1.5 pr-3 pl-8 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {categoryNames.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveCategory(cat)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                        activeCategory === cat
+                          ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-200"
+                          : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <p className="mt-1.5 text-[11px] leading-snug text-slate-400">{tip}</p>
-            </button>
-          ))}
-        </div>
+            </div>
+
+            <div className="grid gap-2.5 overflow-y-auto p-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredSigns.map(({ sign, category }) => (
+                <button
+                  key={sign}
+                  type="button"
+                  onClick={() => {
+                    onSimulateSign(sign);
+                    onClose();
+                  }}
+                  className="group flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-left transition hover:border-cyan-500/50 hover:bg-cyan-500/10"
+                >
+                  <div>
+                    <div className="text-sm font-bold text-white group-hover:text-cyan-200">
+                      {sign}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{category}</div>
+                  </div>
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-400 transition group-hover:border-cyan-400/50 group-hover:text-cyan-300">
+                    <Play className="h-3 w-3" />
+                  </span>
+                </button>
+              ))}
+              {filteredSigns.length === 0 && (
+                <p className="col-span-full py-8 text-center text-sm text-slate-500">
+                  No signs match "{query}".
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="grid gap-2.5 overflow-y-auto p-5 sm:grid-cols-2 md:grid-cols-3">
+            {Object.entries(ASL_HINTS).map(([letter, hint]) => {
+              const isMotion = letter === "J" || letter === "Z";
+              return (
+                <button
+                  key={letter}
+                  type="button"
+                  onClick={() => {
+                    onSimulateLetter(letter);
+                    onClose();
+                  }}
+                  className="group flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-left transition hover:border-indigo-500/50 hover:bg-indigo-500/10"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-lg font-extrabold text-white transition group-hover:bg-indigo-500">
+                    {letter}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-slate-200">Letter {letter}</span>
+                      {isMotion && (
+                        <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[9px] font-bold text-cyan-300 uppercase">
+                          Motion
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{hint}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

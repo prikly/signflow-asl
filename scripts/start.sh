@@ -103,7 +103,7 @@ else
   echo "[ok] Python dependencies installed"
 fi
 
-# 3. Idempotent MediaPipe hand_landmarker.task download
+# 3. Idempotent MediaPipe hand_landmarker.task & pose_landmarker_lite.task downloads
 MP_MODEL="$ROOT_DIR/models/hand_landmarker.task"
 MP_URL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
 if [ -f "$MP_MODEL" ] && [ "$(wc -c < "$MP_MODEL")" -gt 1000000 ]; then
@@ -113,6 +113,17 @@ else
   echo "[setup] Downloading MediaPipe hand_landmarker.task (~7.5 MB)..."
   "$VENV_PY" -c "import urllib.request; urllib.request.urlretrieve('$MP_URL', '$MP_MODEL')"
   echo "[ok] Downloaded models/hand_landmarker.task"
+fi
+
+POSE_MODEL="$ROOT_DIR/models/pose_landmarker_lite.task"
+POSE_URL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
+if [ -f "$POSE_MODEL" ] && [ "$(wc -c < "$POSE_MODEL")" -gt 1000000 ]; then
+  echo "[skip] MediaPipe pose_landmarker_lite.task already present"
+else
+  mkdir -p "$ROOT_DIR/models"
+  echo "[setup] Downloading MediaPipe pose_landmarker_lite.task (~5.8 MB)..."
+  "$VENV_PY" -c "import urllib.request; urllib.request.urlretrieve('$POSE_URL', '$POSE_MODEL')"
+  echo "[ok] Downloaded models/pose_landmarker_lite.task"
 fi
 
 # 4. Idempotent Frontend npm dependencies
@@ -157,7 +168,11 @@ compute_build_hash() {
       "$FE_DIR/scripts/copy-assets.mjs" \
       "$ROOT_DIR/models/asl_landmark_net.onnx" \
       "$ROOT_DIR/models/model_metadata.json" \
-      "$ROOT_DIR/models/hand_landmarker.task"
+      "$ROOT_DIR/models/hand_landmarker.task" \
+      "$ROOT_DIR/models/asl_word_net.onnx" \
+      "$ROOT_DIR/models/word_model_metadata.json" \
+      "$ROOT_DIR/models/demo_word_sequences.json" \
+      "$ROOT_DIR/models/pose_landmarker_lite.task"
     do
       if [ -f "$f" ]; then
         echo "$f $(sha256_file "$f")"
@@ -177,6 +192,9 @@ if [ "$BUILD_HASH" = "$CURRENT_BUILD_HASH" ] \
   && [ -f "$FE_DIR/dist/index.html" ] \
   && [ -f "$FE_DIR/dist/models/asl_landmark_net.onnx" ] \
   && [ -f "$FE_DIR/dist/models/hand_landmarker.task" ] \
+  && [ -f "$FE_DIR/dist/models/asl_word_net.onnx" ] \
+  && [ -f "$FE_DIR/dist/models/pose_landmarker_lite.task" ] \
+  && [ -f "$FE_DIR/dist/models/demo_word_sequences.json" ] \
   && [ -d "$FE_DIR/dist/ort" ]; then
   echo "[skip] Frontend production bundle already up to date"
 else
